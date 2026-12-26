@@ -322,7 +322,7 @@ input,select,textarea{font-size:16px;}
         <p id="loginStatus" class="login-status" role="status"></p>
         <button id="backToContentButton" class="secondary focusable">⬅ Voltar</button>
         <p class="hint">O acesso fica salvo somente neste aparelho. Não compartilhe usuário, senha ou um endereço M3U com esses dados.</p>
-        <p id="appVersion" class="app-version">Versão iPhone 1.4</p>
+        <p id="appVersion" class="app-version">Versão iPhone 1.5</p>
       </section>
 
       <button id="changeListButton" class="secondary focusable">Trocar lista / acesso</button>
@@ -436,8 +436,8 @@ input,select,textarea{font-size:16px;}
   // entrou em loop com o Safari (ele força https de volta), o
   // aplicativo saía sozinho e não deixava digitar a lista.
 
-  var APP_VERSION = 'iPhone 1.4';
-  var APP_CODE = 14;
+  var APP_VERSION = 'iPhone 1.5';
+  var APP_CODE = 15;
   var STORAGE_KEY = 'universoPlayPlaylistUrl';
   var channels = [];
   var visibleChannels = [];
@@ -1010,6 +1010,7 @@ input,select,textarea{font-size:16px;}
           });
       });
     }
+    if (window.location && location.hostname === 'ios.universoplay.xyz' && proxyEligible(url)) { setStatus('Buscando a lista pelo seu dominio…'); return webFetchRaw('/proxy?url=' + encodeURIComponent(url), quickMs, 45000).then(function (meta) { if (!isBlockedMeta(meta)) return meta; return directFetchRaw(url, quickMs, meta, null, true); }, function (err) { return directFetchRaw(url, quickMs, null, err, true); }); }
     // Servidor que já barrou o direto antes: vai direto pelo
     // intermediário, sem gastar tempo repetindo o bloqueio.
     if (proxyDeferred === 0 && proxyEligible(url) && proxyHosts[hostKey(url)]) {
