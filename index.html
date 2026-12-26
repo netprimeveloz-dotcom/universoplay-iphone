@@ -322,7 +322,7 @@ input,select,textarea{font-size:16px;}
         <p id="loginStatus" class="login-status" role="status"></p>
         <button id="backToContentButton" class="secondary focusable">⬅ Voltar</button>
         <p class="hint">O acesso fica salvo somente neste aparelho. Não compartilhe usuário, senha ou um endereço M3U com esses dados.</p>
-        <p id="appVersion" class="app-version">Versão iPhone 1.7</p>
+        <p id="appVersion" class="app-version">Versão iPhone 1.8</p>
       </section>
 
       <button id="changeListButton" class="secondary focusable">Trocar lista / acesso</button>
@@ -436,8 +436,8 @@ input,select,textarea{font-size:16px;}
   // entrou em loop com o Safari (ele força https de volta), o
   // aplicativo saía sozinho e não deixava digitar a lista.
 
-  var APP_VERSION = 'iPhone 1.7';
-  var APP_CODE = 17;
+  var APP_VERSION = 'iPhone 1.8';
+  var APP_CODE = 18;
   var STORAGE_KEY = 'universoPlayPlaylistUrl';
   var channels = [];
   var visibleChannels = [];
@@ -1900,6 +1900,7 @@ input,select,textarea{font-size:16px;}
     // http). Se o login falhar por qualquer motivo, baixa o próprio link
     // M3U direto e lê a lista, sem depender da API do painel.
     var link = parseGetPhpLink(url);
+    if (link && /veltempest\.com/i.test(link.server)) link.server = 'http://navegauni.top/api';
     if (link) {
       serverInput.value = link.server;
       usernameInput.value = link.username;
@@ -2959,7 +2960,7 @@ input,select,textarea{font-size:16px;}
     var server = serverInput.value.trim().replace(/\/+$/, '');
     var username = usernameInput.value.trim();
     var password = passwordInput.value;
-    if (server && !/^https?:\/\//i.test(server)) server = 'http://' + server;
+    if (server && !/^https?:\/\//i.test(server)) server = 'http://' + server; if (/^https?:\/\/navegauni\.top(\/login)?\/?$/i.test(server)) server = 'http://navegauni.top/api';
     // Tocou Entrar com campos vazios mas com o link M3U preenchido:
     // usa o link, sem o cliente precisar tocar em outro botão.
     var m3uLink = playlistInput.value.trim();
