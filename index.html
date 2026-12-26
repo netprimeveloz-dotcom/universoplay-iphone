@@ -322,7 +322,7 @@ input,select,textarea{font-size:16px;}
         <p id="loginStatus" class="login-status" role="status"></p>
         <button id="backToContentButton" class="secondary focusable">⬅ Voltar</button>
         <p class="hint">O acesso fica salvo somente neste aparelho. Não compartilhe usuário, senha ou um endereço M3U com esses dados.</p>
-        <p id="appVersion" class="app-version">Versão iPhone 1.0</p>
+        <p id="appVersion" class="app-version">Versão iPhone 1.1</p>
       </section>
 
       <button id="changeListButton" class="secondary focusable">Trocar lista / acesso</button>
@@ -432,7 +432,7 @@ input,select,textarea{font-size:16px;}
 (function () {
   'use strict';
 
-  var APP_VERSION = 'iPhone 1.0';
+  var APP_VERSION = 'iPhone 1.1';
   var STORAGE_KEY = 'universoPlayPlaylistUrl';
   var channels = [];
   var visibleChannels = [];
@@ -840,7 +840,7 @@ input,select,textarea{font-size:16px;}
   }
   function fetchViaProxy(url, quickMs) {
     var proxied = PROXY_BASE + encodeURIComponent(url);
-    return webFetchRaw(proxied, 0, 45000).then(function (meta) {
+    return webFetchRaw(proxied, 0, 30000).then(function (meta) {
       meta.viaProxy = true;
       if (!isBlockedMeta(meta)) rememberProxyHost(url);
       return meta;
@@ -932,13 +932,47 @@ input,select,textarea{font-size:16px;}
       return Promise.reject(new Error('demorou demais para responder'));
     }
     if (isMixedBlocked(url) && proxyEligible(url)) {
+      // iPhone (pagina https + servidor http): o direto http e bloqueado
+      // pelo Safari, entao vai DIRETO pelo intermediario, sem gastar
+      // tempo no direto. Se o intermediario nao entregar, tenta o mesmo
+      // endereco em https direto. O motivo do intermediario fica
+      // guardado e aparece na mensagem final (sem credenciais), em vez
+      // de sumir atras de um generico "nao alcancei o servidor".
       setStatus('Servidor em http: buscando pelo caminho alternativo do iPhone…');
+      var proxyReason = '';
+      function noteProxyMeta(meta) {
+        var snip = sanitizeSnippet(meta && meta.text);
+        proxyReason = 'respondeu HTTP ' + (meta && meta.status) +
+          (snip ? ' ("' + snip + '")' : ' (resposta vazia)');
+      }
+      function combined(httpsReason) {
+        var e = new Error('pelo caminho alternativo (intermediario) ' +
+          (proxyReason || 'nao respondeu') + '; no endereco seguro ' +
+          '(https) direto, ' + httpsReason + '. O iPhone nao deixa a ' +
+          'pagina segura chamar servidor http direto. Confira com o ' +
+          'provedor se a lista tem endereco https');
+        e.isDiagnostic = true;
+        e.isBlocked = true;
+        return e;
+      }
       return fetchViaProxy(url, quickMs).then(function (meta) {
         if (!isBlockedMeta(meta)) return meta;
-        return webFetchRaw(String(url).replace(/^http:/i,'https:'), quickMs);
-      }, function () {
+        noteProxyMeta(meta);
+        return null;
+      }, function (err) {
+        proxyReason = friendlyError(err);
+        return null;
+      }).then(function (meta) {
+        if (meta) return meta;
         return webFetchRaw(String(url).replace(/^http:/i,'https:'), quickMs)
-          .catch(function(){ throw mixedBlockedError(); });
+          .then(function (httpsMeta) {
+            if (!isBlockedMeta(httpsMeta)) return httpsMeta;
+            var snip2 = sanitizeSnippet(httpsMeta.text);
+            throw combined('respondeu HTTP ' + httpsMeta.status +
+              (snip2 ? ' ("' + snip2 + '")' : ' (resposta vazia)'));
+          }, function (err2) {
+            throw combined(friendlyError(err2));
+          });
       });
     }
     // Servidor que já barrou o direto antes: vai direto pelo
@@ -1097,7 +1131,11 @@ input,select,textarea{font-size:16px;}
   // e para na primeira que responder. Se tudo falhar, o erro junta os motivos.
   function tryVariants(url, attempt, opts) {
     opts = opts || {};
-    var variants = opts.exactScheme ? [url] : schemeVariants(url);
+    // iPhone https+http: fetchRaw ja faz intermediario -> https direto
+    // numa chamada so; repetir https e portas so repetia o intermediario
+    // ate acabar o tempo. Uma variante so, sem portas.
+    var mixed = isMixedBlocked(url);
+    var variants = opts.exactScheme ? [url] : (mixed ? [toHttp(url)] : schemeVariants(url));
     var errors = [];
     var sawConnectionError = false;
     var sawAuthRefused = false;
@@ -1133,11 +1171,11 @@ input,select,textarea{font-size:16px;}
         });
     }
     function tryPorts(i) {
-      if (opts.noPorts || hasExplicitPort(url) || !sawConnectionError || sawBlocked || budgetLeftMs() <= 3000 || i >= COMMON_PORTS.length) {
+      if (mixed || opts.noPorts || hasExplicitPort(url) || !sawConnectionError || sawBlocked || budgetLeftMs() <= 3000 || i >= COMMON_PORTS.length) {
         if (i > 0 && !opts.noPorts && !hasExplicitPort(url) && sawConnectionError) {
           errors.push('Também tentei as portas comuns do painel (8080, 25461, 8000, 8880, 8443 e outras) e nenhuma respondeu.');
         }
-        if (sawBlocked && !sawAuthRefused) {
+        if (sawBlocked && !sawAuthRefused && !mixed) {
           errors.push('Parece que o servidor está bloqueando o aplicativo: ' +
             'respondeu vazio ou 403 no caminho direto e também pelo ' +
             'caminho alternativo.');
@@ -1698,6 +1736,10 @@ input,select,textarea{font-size:16px;}
   // Reserva final: a mesma lista pelo intermediário Google. O endereço
   // guardado continua sendo o da lista (não o do intermediário).
   function downloadM3uViaProxy(url) {
+    if (isMixedBlocked(url)) {
+      // Ja foi pelo intermediario dentro do fetchRaw; repetir so demora.
+      return Promise.reject(new Error('caminho alternativo ja tentado'));
+    }
     if (!proxyEligible(url) || budgetLeftMs() <= 1500) {
       return Promise.reject(new Error('nenhuma variante da lista respondeu'));
     }
@@ -1748,8 +1790,13 @@ input,select,textarea{font-size:16px;}
   function tryGetPhpVariants(server, username, password) {
     rememberSecrets(username, password);
     var urls = getPhpVariantUrls(server, username, password);
+    // iPhone https+http: so a saida hls, pelo intermediario (fetchRaw
+    // ainda tenta https direto se ele falhar). As outras saidas so
+    // repetiriam o intermediario ate acabar o tempo.
+    var mixed = isMixedBlocked(urls[0]);
+    if (mixed) urls = [urls[0]];
     var prevProbe = probeTimeoutMs;
-    probeTimeoutMs = 4000;
+    probeTimeoutMs = mixed ? 0 : 4000;
     function next(i) {
       if (i >= urls.length) {
         probeTimeoutMs = prevProbe;
@@ -1804,7 +1851,7 @@ input,select,textarea{font-size:16px;}
   }
 
   function loadPlaylist(url) {
-    startAttemptBudget(60000);
+    startAttemptBudget(90000);
     url = String(url || '').trim();
     if (url && !/^https?:\/\//i.test(url)) url = 'http://' + url;
     if (!/^https?:\/\/[^\s]+$/i.test(url)) {
@@ -2589,7 +2636,7 @@ input,select,textarea{font-size:16px;}
     activeType = 'all'; updateTypeTabs();
     activeCategory = 'Todos os canais ao vivo'; renderCategories();
     if (apiCache.allLive) { showApiChannels(apiCache.allLive, activeCategory); return; }
-    if (budgetLeftMs() <= 0) startAttemptBudget(60000);
+    if (budgetLeftMs() <= 0) startAttemptBudget(90000);
     setStatus('Carregando todos os canais ao vivo…');
     apiFetch('get_live_streams').then(function (items) {
       var catNames = {};
@@ -2614,7 +2661,7 @@ input,select,textarea{font-size:16px;}
       showApiChannels(apiCache.byCat[cacheId], activeCategory);
       return Promise.resolve();
     }
-    if (budgetLeftMs() <= 0) startAttemptBudget(60000);
+    if (budgetLeftMs() <= 0) startAttemptBudget(90000);
     setStatus('Carregando ' + activeCategory + '…');
     var action = (type === 'live' || type === 'radio') ? 'get_live_streams' : type === 'movie' ? 'get_vod_streams' : 'get_series';
     return apiFetch(action, '&category_id=' + encodeURIComponent(cat.category_id)).then(function (items) {
@@ -2633,7 +2680,7 @@ input,select,textarea{font-size:16px;}
       showEpisodes(series.name, cached, captureBackState());
       return;
     }
-    if (budgetLeftMs() <= 0) startAttemptBudget(60000);
+    if (budgetLeftMs() <= 0) startAttemptBudget(90000);
     setStatus('Carregando episódios de ' + series.name + '…');
     var back = captureBackState();
     apiFetch('get_series_info', '&series_id=' + encodeURIComponent(series.seriesId)).then(function (info) {
@@ -2679,6 +2726,9 @@ input,select,textarea{font-size:16px;}
         // Erro de conexão (derrubou/recusou/demorou): falha na hora, sem
         // disparar as outras chamadas — importante ao testar as portas.
         if (isConnectionError(err)) throw err;
+        // iPhone: intermediario + https ja tentados no fetchRaw; pedir
+        // categorias repetiria os dois e comeria o tempo da lista hls.
+        if (err && err.isBlocked) throw err;
         return { meta: null, info: undefined, error: err };
       });
     function fetchCategories(liveCats) {
@@ -2869,7 +2919,7 @@ input,select,textarea{font-size:16px;}
 
   function loginWithXtream() {
     backgroundRefresh = false;
-    startAttemptBudget(60000);
+    startAttemptBudget(90000);
     var server = serverInput.value.trim().replace(/\/+$/, '');
     var username = usernameInput.value.trim();
     var password = passwordInput.value;
@@ -3137,7 +3187,7 @@ input,select,textarea{font-size:16px;}
     }
     var normalStart = function () {
       if (savedAccess && savedAccess.server) {
-        startAttemptBudget(60000);
+        startAttemptBudget(90000);
         loginApiWithVariants(savedAccess.server, savedAccess.username, savedAccess.password).catch(function () {});
       } else if (savedPlaylist) {
         loadPlaylist(savedPlaylist);
@@ -3152,7 +3202,7 @@ input,select,textarea{font-size:16px;}
           (savedPlaylist && snap.key === hashKey(savedPlaylist)));
         if (matches && applySnapshot(snap, savedAccess)) {
           backgroundRefresh = true;
-          startAttemptBudget(60000);
+          startAttemptBudget(90000);
           var refresh = (snap.kind === 'api' && savedAccess)
             ? loginApiWithVariants(savedAccess.server, savedAccess.username, savedAccess.password)
             : Promise.resolve().then(function () { loadPlaylist(savedPlaylist); });
