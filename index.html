@@ -322,7 +322,7 @@ input,select,textarea{font-size:16px;}
         <p id="loginStatus" class="login-status" role="status"></p>
         <button id="backToContentButton" class="secondary focusable">⬅ Voltar</button>
         <p class="hint">O acesso fica salvo somente neste aparelho. Não compartilhe usuário, senha ou um endereço M3U com esses dados.</p>
-        <p id="appVersion" class="app-version">Versão iPhone 1.6</p>
+        <p id="appVersion" class="app-version">Versão iPhone 1.7</p>
       </section>
 
       <button id="changeListButton" class="secondary focusable">Trocar lista / acesso</button>
@@ -436,8 +436,8 @@ input,select,textarea{font-size:16px;}
   // entrou em loop com o Safari (ele força https de volta), o
   // aplicativo saía sozinho e não deixava digitar a lista.
 
-  var APP_VERSION = 'iPhone 1.6';
-  var APP_CODE = 16;
+  var APP_VERSION = 'iPhone 1.7';
+  var APP_CODE = 17;
   var STORAGE_KEY = 'universoPlayPlaylistUrl';
   var channels = [];
   var visibleChannels = [];
@@ -907,7 +907,7 @@ input,select,textarea{font-size:16px;}
   function webFetchRaw(url, quickMs, maxMs) {
     // Exatamente o caminho que funciona no Chrome do PC: fetch direto, sem
     // cabeçalhos extras, com a identificação real do navegador/WebView.
-    var opts = {};
+    var opts = {}; try { var uu = new URL(url); if (/\/api\/player_api\.php$/i.test(uu.pathname) && !uu.searchParams.get('action')) { opts.method = 'POST'; opts.headers = { 'Content-Type': 'application/json' }; opts.body = JSON.stringify({ username: uu.searchParams.get('username') || '', password: uu.searchParams.get('password') || '' }); } } catch (e) {}
     var wait = Math.min(quickMs ? 8000 : (maxMs || 20000), Math.max(1500, budgetLeftMs()));
     if (window.AbortController) {
       var ctrl = new AbortController();
