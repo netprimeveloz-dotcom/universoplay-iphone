@@ -322,7 +322,7 @@ input,select,textarea{font-size:16px;}
         <p id="loginStatus" class="login-status" role="status"></p>
         <button id="backToContentButton" class="secondary focusable">⬅ Voltar</button>
         <p class="hint">O acesso fica salvo somente neste aparelho. Não compartilhe usuário, senha ou um endereço M3U com esses dados.</p>
-        <p id="appVersion" class="app-version">Versão iPhone 1.1</p>
+        <p id="appVersion" class="app-version">Versão iPhone 1.2</p>
       </section>
 
       <button id="changeListButton" class="secondary focusable">Trocar lista / acesso</button>
@@ -432,7 +432,8 @@ input,select,textarea{font-size:16px;}
 (function () {
   'use strict';
 
-  var APP_VERSION = 'iPhone 1.1';
+  var APP_VERSION = 'iPhone 1.2';
+  var APP_CODE = 12;
   var STORAGE_KEY = 'universoPlayPlaylistUrl';
   var channels = [];
   var visibleChannels = [];
@@ -512,6 +513,36 @@ input,select,textarea{font-size:16px;}
   var loginStatusEl = document.getElementById('loginStatus');
   var appVersionEl = document.getElementById('appVersion');
   if (appVersionEl) appVersionEl.textContent = 'Versão ' + APP_VERSION;
+
+  // Atualização automática (iPhone 1.2): o Safari pode segurar a
+  // versão antiga em cache. Ao abrir, busca versao.json sem cache;
+  // se houver código maior que o embutido, recarrega uma única vez
+  // com ?v=<codigo> para forçar a página nova. A tentativa fica
+  // guardada na sessão para nunca entrar em loop. Se a busca
+  // falhar, o aplicativo segue normal, sem erro para o cliente.
+  function checkForUpdate() {
+    try {
+      var url = new URL('versao.json', window.location.href);
+      url.searchParams.set('t', String(Date.now()));
+      fetch(url.toString(), { cache: 'no-store' })
+        .then(function (resp) {
+          if (!resp.ok) return null;
+          return resp.json();
+        })
+        .then(function (data) {
+          if (!data) return;
+          var code = parseInt(data.codigo, 10);
+          if (!code || code <= APP_CODE) return;
+          var attempted = null;
+          try { attempted = window.sessionStorage.getItem('universoPlayUpdateAttempt'); } catch (e) {}
+          if (attempted === String(code)) return;
+          try { window.sessionStorage.setItem('universoPlayUpdateAttempt', String(code)); } catch (e) {}
+          window.location.replace(window.location.pathname + '?v=' + code);
+        })
+        .catch(function () { /* sem rede/sem versao.json: segue normal */ });
+    } catch (e) { /* nunca travar a abertura por causa da atualização */ }
+  }
+  checkForUpdate();
   function setStatus(message) {
     // Atualização em segundo plano não pode apagar a tela guardada nem
     // ficar trocando a mensagem enquanto o cliente navega.
