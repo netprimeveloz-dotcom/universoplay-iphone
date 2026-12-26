@@ -292,6 +292,17 @@ input:focus, button:focus, .channel:focus, .category:focus { border-color: #00d4
 body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);}
 input,select,textarea{font-size:16px;}
 
+
+/* Aviso para adicionar o Universo Play à Tela de Início do iPhone */
+#installNotice{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:15;display:flex;align-items:center;gap:12px;max-width:620px;margin:0 auto;padding:12px 14px;border:1px solid rgba(0,229,255,.45);border-radius:16px;background:rgba(8,18,42,.96);color:#fff;box-shadow:0 14px 38px rgba(0,0,0,.55);font-size:15px;line-height:1.35}
+#installNotice.hidden{display:none !important}
+#installNotice p{margin:0;flex:1}
+#installNoticeClose{flex:0 0 40px;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font-size:28px;line-height:1}
+@media (max-width: 820px) {
+  body.install-notice-visible #content{padding-bottom:96px}
+  body.install-notice-visible.logged-out #sidebar,
+  body.install-notice-visible.logged-in.show-setup #sidebar{padding-bottom:104px}
+}
 </style>
 </head>
 <body class="logged-out">
@@ -410,6 +421,11 @@ input,select,textarea{font-size:16px;}
       </div>
     </div>
   </section>
+
+  <div id="installNotice" class="hidden" role="note" aria-label="Aviso para instalar o aplicativo">
+    <p>Para ficar como aplicativo: toque em <strong>Compartilhar</strong> e depois <strong>Adicionar à Tela de Início</strong>.</p>
+    <button id="installNoticeClose" type="button" aria-label="Fechar aviso">×</button>
+  </div>
 
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
   <script>
@@ -3158,6 +3174,66 @@ input,select,textarea{font-size:16px;}
   } catch (e) {
     if (!isNarrow()) serverInput.focus();
   }
+
+  // Aviso de instalação no iPhone: só fora do aplicativo instalado.
+  (function setupInstallNotice() {
+    var notice = document.getElementById('installNotice');
+    var closeButton = document.getElementById('installNoticeClose');
+    if (!notice || !closeButton) return;
+
+    var STORAGE_KEY = 'universoPlayInstallNoticeClosedAt';
+    var SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
+    var dismissed = false;
+    var standaloneQuery = window.matchMedia ? window.matchMedia('(display-mode: standalone)') : null;
+
+    function isInstalled() {
+      return window.navigator.standalone === true ||
+        !!(standaloneQuery && standaloneQuery.matches);
+    }
+
+    function closedRecently() {
+      if (dismissed) return true;
+      try {
+        var closedAt = Number(window.localStorage.getItem(STORAGE_KEY));
+        return !!closedAt && Date.now() - closedAt < SEVEN_DAYS;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function updateInstallNotice() {
+      var playerOpen = !!(playerScreen && !playerScreen.classList.contains('hidden'));
+      var show = !isInstalled() && !closedRecently() && !playerOpen;
+      notice.classList.toggle('hidden', !show);
+      document.body.classList.toggle('install-notice-visible', show);
+    }
+
+    closeButton.addEventListener('click', function () {
+      dismissed = true;
+      try {
+        window.localStorage.setItem(STORAGE_KEY, String(Date.now()));
+      } catch (e) {}
+      updateInstallNotice();
+    });
+
+    if (standaloneQuery) {
+      if (standaloneQuery.addEventListener) {
+        standaloneQuery.addEventListener('change', updateInstallNotice);
+      } else if (standaloneQuery.addListener) {
+        standaloneQuery.addListener(updateInstallNotice);
+      }
+    }
+
+    if (window.MutationObserver && playerScreen) {
+      new MutationObserver(updateInstallNotice).observe(playerScreen, {
+        attributes: true,
+        attributeFilter: ['class']
+      });
+    }
+
+    updateInstallNotice();
+  })();
+
 })();
 
 </script>
