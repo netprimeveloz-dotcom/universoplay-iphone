@@ -1,0 +1,16 @@
+{
+  "name": "Universo Play",
+  "short_name": "Universo Play",
+  "description": "Universo Play para iPhone: canais ao vivo, filmes e séries da sua lista.",
+  "lang": "pt-BR",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b1020",
+  "theme_color": "#0b1020",
+  "icons": [
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
