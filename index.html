@@ -322,7 +322,7 @@ input,select,textarea{font-size:16px;}
         <p id="loginStatus" class="login-status" role="status"></p>
         <button id="backToContentButton" class="secondary focusable">⬅ Voltar</button>
         <p class="hint">O acesso fica salvo somente neste aparelho. Não compartilhe usuário, senha ou um endereço M3U com esses dados.</p>
-        <p id="appVersion" class="app-version">Versão iPhone 1.2</p>
+        <p id="appVersion" class="app-version">Versão iPhone 1.3</p>
       </section>
 
       <button id="changeListButton" class="secondary focusable">Trocar lista / acesso</button>
@@ -432,8 +432,20 @@ input,select,textarea{font-size:16px;}
 (function () {
   'use strict';
 
-  var APP_VERSION = 'iPhone 1.2';
-  var APP_CODE = 12;
+  // iPhone 1.3: o Safari força https neste domínio, e página segura
+  // não pode chamar o servidor http da lista. Volta para http na
+  // hora, preservando caminho e query. Só neste domínio: no
+  // github.io não redireciona.
+  if (window.location.protocol === 'https:' &&
+      window.location.hostname === 'iphone.universoplay.xyz') {
+    window.location.replace('http://iphone.universoplay.xyz' +
+      window.location.pathname + window.location.search + window.location.hash);
+    return;
+  }
+
+
+  var APP_VERSION = 'iPhone 1.3';
+  var APP_CODE = 13;
   var STORAGE_KEY = 'universoPlayPlaylistUrl';
   var channels = [];
   var visibleChannels = [];
