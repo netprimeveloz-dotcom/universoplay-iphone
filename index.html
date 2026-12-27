@@ -100,7 +100,7 @@ input:focus, button:focus, .channel:focus, .category:focus { border-color: #00d4
 .brand-logo{width:100%;max-width:300px;border-radius:50%;display:block;margin:0 auto}
 
 /* Mensagem da tela de acesso: só aparece em tela estreita (celular) */
-.login-status{display:none}
+.login-status{display:none}.login-status.show{display:block;margin:14px 0 0;padding:12px 14px;border-radius:12px;background:rgba(0,212,255,.14);color:#d9f4ff;font-size:15px;line-height:1.4;text-align:center}
 .app-version{margin:12px 0 0;text-align:center;color:#8fa0c8;font-size:13px;opacity:.85}
 #backToContentButton{display:none}
 
@@ -3325,5 +3325,6 @@ input,select,textarea{font-size:16px;}
 
 </script>
 
+<script>window.addEventListener('error',function(e){var s=document.getElementById('status');if(s)s.textContent='Erro: '+(e.message||'desconhecido');var l=document.getElementById('loginStatus');if(l){l.textContent='Erro: '+(e.message||'desconhecido');l.className='login-status show error';}});</script>
 </body>
 </html>
