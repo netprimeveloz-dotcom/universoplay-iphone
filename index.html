@@ -907,7 +907,7 @@ input,select,textarea{font-size:16px;}
   function webFetchRaw(url, quickMs, maxMs) {
     // Exatamente o caminho que funciona no Chrome do PC: fetch direto, sem
     // cabeçalhos extras, com a identificação real do navegador/WebView.
-    var opts = {}; try { var uu = new URL(url, window.location.href); var inner = uu.searchParams.get('url') ? new URL(uu.searchParams.get('url')) : uu; if (/\/api\/player_api\.php$/i.test(inner.pathname) && !inner.searchParams.get('action')) { opts.method = 'POST'; opts.headers = { 'Content-Type': 'application/json' }; opts.body = JSON.stringify({ username: inner.searchParams.get('username') || '', password: inner.searchParams.get('password') || '' }); } } catch (e) {}
+    var opts = {}; try { var uu = new URL(url, window.location.href); var inner = uu.searchParams.get('url') ? new URL(uu.searchParams.get('url')) : uu; if (uu.hostname !== 'script.google.com' && /\/api\/player_api\.php$/i.test(inner.pathname) && !inner.searchParams.get('action')) { opts.method = 'POST'; opts.headers = { 'Content-Type': 'application/json' }; opts.body = JSON.stringify({ username: inner.searchParams.get('username') || '', password: inner.searchParams.get('password') || '' }); } } catch (e) {}
     var wait = Math.min(quickMs ? 8000 : (maxMs || 20000), Math.max(1500, budgetLeftMs()));
     if (window.AbortController) {
       var ctrl = new AbortController();
