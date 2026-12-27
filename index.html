@@ -1010,7 +1010,7 @@ input,select,textarea{font-size:16px;}
           });
       });
     }
-    if (window.location && /\.universoplay\.xyz$/.test(location.hostname) && proxyEligible(url)) { setStatus('Buscando a lista pelo seu dominio…'); return webFetchRaw('/proxy?url=' + encodeURIComponent(url), quickMs, 45000).then(function (meta) { if (!isBlockedMeta(meta)) return meta; return webFetchRaw(url, quickMs, 20000); }, function (err) { return webFetchRaw(url, quickMs, 20000); }); }
+    if (window.location && /\.universoplay\.xyz$/.test(location.hostname) && proxyEligible(url)) { setStatus('Buscando a lista pelo seu dominio…'); return fetchViaProxy(url, quickMs).then(function (meta) { if (!isBlockedMeta(meta)) return meta; return webFetchRaw(url, quickMs, 20000); }, function (err) { return webFetchRaw(url, quickMs, 20000); }); }
     // Servidor que já barrou o direto antes: vai direto pelo
     // intermediário, sem gastar tempo repetindo o bloqueio.
     if (proxyDeferred === 0 && proxyEligible(url) && proxyHosts[hostKey(url)]) {
