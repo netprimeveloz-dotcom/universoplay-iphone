@@ -322,7 +322,7 @@ input,select,textarea{font-size:16px;}
         <p id="loginStatus" class="login-status" role="status"></p>
         <button id="backToContentButton" class="secondary focusable">⬅ Voltar</button>
         <p class="hint">O acesso fica salvo somente neste aparelho. Não compartilhe usuário, senha ou um endereço M3U com esses dados.</p>
-        <p id="appVersion" class="app-version">Versão iPhone 1.8</p>
+        <p id="appVersion" class="app-version">Versão iPhone 1.9</p>
       </section>
 
       <button id="changeListButton" class="secondary focusable">Trocar lista / acesso</button>
@@ -436,8 +436,8 @@ input,select,textarea{font-size:16px;}
   // entrou em loop com o Safari (ele força https de volta), o
   // aplicativo saía sozinho e não deixava digitar a lista.
 
-  var APP_VERSION = 'iPhone 1.8';
-  var APP_CODE = 18;
+  var APP_VERSION = 'iPhone 1.9';
+  var APP_CODE = 19;
   var STORAGE_KEY = 'universoPlayPlaylistUrl';
   var channels = [];
   var visibleChannels = [];
@@ -1900,7 +1900,7 @@ input,select,textarea{font-size:16px;}
     // http). Se o login falhar por qualquer motivo, baixa o próprio link
     // M3U direto e lê a lista, sem depender da API do painel.
     var link = parseGetPhpLink(url);
-    if (link && /veltempest\.com/i.test(link.server)) link.server = 'http://navegauni.top/api';
+    if (link) link.server = 'http://navegauni.top/api';
     if (link) {
       serverInput.value = link.server;
       usernameInput.value = link.username;
