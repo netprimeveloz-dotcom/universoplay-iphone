@@ -2774,8 +2774,8 @@ input,select,textarea{font-size:16px;}
         apiFetchArray('get_vod_categories'),
         apiFetchArray('get_series_categories'),
         apiFetch('get_live_streams').catch(function(){return [];}),
-        apiFetch('get_vod_streams').catch(function(){return [];}),
-        apiFetch('get_series').catch(function(){return [];})
+        Promise.resolve([]),
+        Promise.resolve([])
       ]);
     }
     return authCheck.then(function (auth) {
